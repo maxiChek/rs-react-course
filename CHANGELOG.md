@@ -21,3 +21,15 @@
 - `useState`: local component state; returns state and setter.
 - Form submit handling with `event.preventDefault()` to avoid page reload.
 - TypeScript union type `'metric' | 'imperial'` instead of `any`.
+
+### Refactor (same session)
+
+- Extracted the search form into a local `SearchForm` component inside `src/App.tsx` after `oxlint` reported `max-lines-per-function` (App was 59 lines, limit is 50).
+- Ran `pnpm format` to satisfy `oxfmt --check` in the Husky pre-commit hook.
+- Kept the named export `App` and the `<h1>Weather Dashboard</h1>` heading so the existing smoke test still passes.
+
+### Concepts (with AI assistance)
+
+- ESLint/Oxlint `max-lines-per-function`: keeping functions small improves readability and testability.
+- Extracting presentational subcomponents with typed props (`SearchFormProps`) instead of growing one big component.
+- Formatter (`oxfmt --check`) is part of pre-commit; `pnpm format` fixes issues automatically.
