@@ -82,3 +82,25 @@
 - **`fetch`**: returns `Response`; `response.ok` is true for 2xx; `response.json()` parses JSON.
 - **Loading/error states**: UI is a function of state; `loading` drives the indicator, `error` drives the message.
 - **Clean console**: errors are caught and surfaced via state, not `console.error`/`console.log`.
+
+## [2026-12-16] Feature 4: Saved-locations list
+
+### Did
+
+- Added `savedLocationsReducer` with transition actions `ADD_LOCATION`, `REMOVE_LOCATION`, `FETCH_START`, `FETCH_SUCCESS`, `FETCH_ERROR`.
+- Split UI into `SearchForm`, `WeatherResults`, `WeatherCard`, `SavedLocations`.
+- Wired `useReducer` in `App`; `Save location` adds the current result to the list.
+- Each saved item can be removed or refetched individually; per-item `status`/`error` are updated by reducer.
+
+### Decision & justification
+
+- Chose `useReducer` for the saved-locations collection and per-item fetch lifecycle because transitions update status and related fields together; reducer keeps update logic pure and testable.
+- Used specific transition actions (`FETCH_START` / `FETCH_SUCCESS` / `FETCH_ERROR`) rather than a generic status setter to prevent impossible states (`status: 'error'` without `error`).
+- Kept the exact required `SavedLocation` shape: `id`, `name`, `latitude`, `longitude`, `units`, optional `weather`, `status`, optional `error`.
+
+### Concepts explained (with AI assistance)
+
+- `useReducer`: centralized state transitions via dispatched actions and a pure reducer.
+- Immutable updates: reducer returns a new array/object instead of mutating state.
+- Per-item async lifecycle: each saved location tracks its own `loading → success | error` status.
+- `crypto.randomUUID()`: generates a unique id for each saved location.
