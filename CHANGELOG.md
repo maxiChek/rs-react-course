@@ -104,3 +104,26 @@
 - Immutable updates: reducer returns a new array/object instead of mutating state.
 - Per-item async lifecycle: each saved location tracks its own `loading → success | error` status.
 - `crypto.randomUUID()`: generates a unique id for each saved location.
+
+## [2026-12-16] Feature 5: Persistence via useLocalStorage
+
+### Did
+
+- Added reusable `src/hooks/useLocalStorage.ts` (generic value/setter hook) that reads/writes JSON to `localStorage` with error handling.
+- Initialized `savedLocationsReducer` from the persisted array and added a `useEffect` in `App` to sync every reducer state change back to `localStorage`.
+- Extracted `useWeatherSearch` hook and `SavedLocationsSection` component; moved saved-location helpers (`createSavedLocation`, `refetchSavedLocation`) to `src/utils/savedLocations.ts`.
+- Saved locations now persist across page reloads.
+
+### Decision & justification
+
+- Chose a generic value/setter `useLocalStorage` hook instead of inline persistence because it is reusable for non-reducer values and can be tested in isolation with `renderHook`.
+- Composed it with `useReducer` by using the persisted value as the reducer's initial state and syncing changes via `useEffect`; this keeps persistence out of the reducer and keeps the hook unaware of the feature.
+- Stored JSON under `saved-locations`; wrapped reads/writes in try/catch so corrupted data or storage errors fall back to the initial value instead of crashing the app.
+
+### Concepts explained (with AI assistance)
+
+- **Custom hook**: a `use*` function that encapsulates reusable state/effect logic and can call other hooks.
+- **`localStorage` + JSON**: storage holds strings only; `JSON.stringify` on write and `JSON.parse` on read.
+- **Lazy `useState` initializer**: function passed to `useState` runs once to read persisted data safely.
+- **Syncing reducer state to storage**: `useEffect` reacts to `savedLocations` changes and calls the hook setter; `useCallback` keeps the setter stable so the effect does not loop.
+- **Reusable hook vs inline logic**: persistence stays testable and independent from UI components.
