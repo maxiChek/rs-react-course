@@ -1,35 +1,62 @@
 # Decision log — Weather Dashboard (Task 1)
 
+## [2026-12-15] Feature 1: Project setup
+
+### Did
+
+- Created the repository from the `rs-react-setup` template with all branches included.
+- Worked on branch `functional-components_maxiChek` created from `functional-components`.
+- Installed dependencies with `pnpm install`.
+- Verified the Vite + React + TypeScript setup: `pnpm dev`, `pnpm lint`, `pnpm format`, and the Husky pre-commit hook work as expected.
+- Kept TypeScript throughout without `any` or `ts-ignore` to avoid grading penalties.
+- Preserved the `AI-COACH-RULES` block in `main.tsx` and instruction files intact for `verify:harness`.
+
+### Decision & justification
+
+- Used `pnpm` because the template blocks other package managers via `only-allow pnpm`.
+- Kept the existing Oxlint, Oxfmt, and Husky configuration from the template instead of reconfiguring tooling manually: it already satisfies the Feature 1 requirements.
+
+### Concepts explained (with AI assistance)
+
+- **Vite**: development server and production bundler for the React + TypeScript app.
+- **Oxlint**: fast Rust-based linter that checks code quality and flags issues such as `max-lines-per-function`.
+- **Oxfmt**: Prettier-compatible formatter; `pnpm format` runs `oxfmt --check .`, while `pnpm exec oxfmt --write .` applies formatting.
+- **Husky**: Git hook manager; the pre-commit hook runs `verify-harness`, lint, and format checks before a commit is accepted.
+- **TypeScript strictness**: the task penalizes `any` (-20 each) and `ts-ignore` (-20 each), so explicit interfaces, unions, and type-only imports are used instead.
+
 ## [2026-12-15] Feature 2: Layout, search input & units selector
 
-### Decision
+### Did
 
-- Implemented Feature 2 directly in `App.tsx` using `useState` for `city` and `units`.
-- Used a controlled `<input>` for the city search and a controlled `<select>` for units (`metric` / `imperial`), defaulting to `metric`.
-- Used `<form onSubmit>` so both clicking "Search" and pressing Enter trigger the search handler.
-- Kept the named export `export function App()` and the `<h1>Weather Dashboard</h1>` heading to preserve compatibility with `main.tsx` and the existing smoke test in `App.test.tsx`.
+- Implemented the search area and the results area in `src/App.tsx`.
+- Added a controlled city search input using `useState`.
+- Added a controlled units selector (`metric` / `imperial`) next to the Search button, defaulting to `metric`.
+- Wrapped the controls in a `<form onSubmit>` so both clicking Search and pressing Enter trigger the same handler.
+- Stored the submitted search as `{ city: trimmedCity, units }` in `lastSearch`, so the chosen units apply to that search and will be stored with the resulting saved location.
+- Extracted the form into a local `SearchForm` component with typed props after Oxlint reported `max-lines-per-function` (the original `App` was 59 lines; the limit is 50).
+- Preserved the named export `export function App()` and the `<h1>Weather Dashboard</h1>` heading so `main.tsx` and the existing smoke test in `App.test.tsx` keep working.
+- Ran `pnpm exec oxfmt --write .` to fix formatting for the Husky pre-commit hook.
 
-### Justification
+### Options considered
 
-- Single-component implementation is fastest and lowest-risk with the current deadline; it still satisfies Feature 2 and can be refactored when Feature 4 (saved locations) needs it.
-- `<form onSubmit>` is more accessible than a plain button handler because it supports keyboard submit.
-- Defaulting to `metric` is a sensible default for weather data and matches the task's unit selector requirement.
+- **Single component vs extracted `SearchForm`**: keeping everything in `App` was faster initially, but exceeded the Oxlint `max-lines-per-function` limit and mixed state ownership with form rendering. Extracting `SearchForm` keeps `App` stateful and the form presentational.
+- **Controlled vs uncontrolled input**: an uncontrolled input would keep text in the DOM instead of React state and make the submitted city harder to manage consistently. A controlled input keeps React state as the single source of truth.
+- **`<button onClick>` vs `<form onSubmit>`**: a form submit supports both the Search button click and the Enter key, which is better for accessibility and keyboard usage.
 
-### Concepts (with AI assistance)
+### Decision & justification
 
-- Controlled input: value is driven by React state (`value` + `onChange`).
-- `useState`: local component state; returns state and setter.
-- Form submit handling with `event.preventDefault()` to avoid page reload.
-- TypeScript union type `'metric' | 'imperial'` instead of `any`.
+- Chose a controlled input and controlled `<select>` (`value` + `onChange`) because React must know the current city and units at submit time.
+- Chose `<form onSubmit>` with `event.preventDefault()` to avoid a page reload in the SPA and support keyboard submit.
+- Captured `{ city: trimmedCity, units }` into `lastSearch` at submit time instead of reading live `city` and `units` later, because the selected units must belong to that specific search and later to the saved location.
+- Introduced `type Units = 'metric' | 'imperial'` and `interface SearchQuery` instead of `any` / `ts-ignore`.
+- Used callback props (`onCityChange`, `onUnitsChange`, `onSubmit`) so the child reports user intent up to `App`, where the state lives.
 
-### Refactor (same session)
+### Concepts explained (with AI assistance)
 
-- Extracted the search form into a local `SearchForm` component inside `src/App.tsx` after `oxlint` reported `max-lines-per-function` (App was 59 lines, limit is 50).
-- Ran `pnpm format` to satisfy `oxfmt --check` in the Husky pre-commit hook.
-- Kept the named export `App` and the `<h1>Weather Dashboard</h1>` heading so the existing smoke test still passes.
-
-### Concepts (with AI assistance)
-
-- ESLint/Oxlint `max-lines-per-function`: keeping functions small improves readability and testability.
-- Extracting presentational subcomponents with typed props (`SearchFormProps`) instead of growing one big component.
-- Formatter (`oxfmt --check`) is part of pre-commit; `pnpm format` fixes issues automatically.
+- **Controlled input**: a form element whose displayed value is driven by React state via `value` and updated through `onChange`.
+- **`useState`**: React hook that stores local component state and returns the current value plus a setter; calling the setter triggers a re-render.
+- **One-way data flow**: parent passes state down via props; child reports changes up via callback props.
+- **Form submit handling**: `event.preventDefault()` stops the browser's default form submission and page reload.
+- **Union type and type narrowing**: `'metric' | 'imperial'` restricts allowed values at compile time; a runtime check is needed when reading a generic `string` from `<select>`.
+- **Presentational vs stateful components**: `App` owns state and handlers; `SearchForm` renders the form and calls props callbacks.
+- **`max-lines-per-function`**: lint rule that encourages splitting large functions into smaller components/helpers for readability and testability.
