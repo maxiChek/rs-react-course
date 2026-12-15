@@ -6,57 +6,41 @@
  * assistant, and build it in small, understood steps. Replace this component as
  * you go, and record each decision in CHANGELOG.md.
  */
-import { useReducer, useState } from 'react';
+import { useEffect, useReducer } from 'react';
 import { SearchForm } from './components/SearchForm';
 import { WeatherResults } from './components/WeatherResults';
-import { SavedLocations } from './components/SavedLocations';
+import { SavedLocationsSection } from './components/SavedLocationsSection';
 import { savedLocationsReducer } from './reducers/savedLocationsReducer';
-import { fetchWeather, searchWeather } from './utils/weather';
-import type { SavedLocation, SearchResult, Units } from './types';
+import { useLocalStorage } from './hooks/useLocalStorage';
+import { useWeatherSearch } from './hooks/useWeatherSearch';
+import { createSavedLocation, refetchSavedLocation } from './utils/savedLocations';
+import type { SavedLocation } from './types';
 
 export function App() {
-  const [city, setCity] = useState('');
-  const [units, setUnits] = useState<Units>('metric');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<SearchResult | null>(null);
-  const [savedLocations, dispatch] = useReducer(savedLocationsReducer, []);
+  const { city, setCity, units, setUnits, loading, error, result, handleSearch } =
+    useWeatherSearch();
+  const [persistedLocations, setPersistedLocations] = useLocalStorage<SavedLocation[]>(
+    'saved-locations',
+    [],
+  );
+  const [savedLocations, dispatch] = useReducer(savedLocationsReducer, persistedLocations);
 
-  const handleSearch = async () => {
-    const trimmed = city.trim();
-    if (!trimmed) return;
-    setLoading(true);
-    setError(null);
-    try {
-      setResult(await searchWeather(trimmed, units));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
-    } finally {
-      setLoading(false);
-    }
-  };
+  useEffect(() => {
+    setPersistedLocations(savedLocations);
+  }, [savedLocations, setPersistedLocations]);
 
   const handleSave = () => {
-    if (!result) return;
-    const location: SavedLocation = {
-      id: crypto.randomUUID(),
-      ...result,
-      status: 'success',
-    };
-    dispatch({ type: 'ADD_LOCATION', location });
+    if (result) {
+      dispatch({ type: 'ADD_LOCATION', location: createSavedLocation(result) });
+    }
   };
 
-  const handleRemove = (id: string) => dispatch({ type: 'REMOVE_LOCATION', id });
+  const handleRemove = (id: string) => {
+    dispatch({ type: 'REMOVE_LOCATION', id });
+  };
 
-  const handleRefetch = async (loc: SavedLocation) => {
-    dispatch({ type: 'FETCH_START', id: loc.id });
-    try {
-      const weather = await fetchWeather(loc.latitude, loc.longitude, loc.units);
-      dispatch({ type: 'FETCH_SUCCESS', id: loc.id, weather });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to refetch';
-      dispatch({ type: 'FETCH_ERROR', id: loc.id, error: message });
-    }
+  const handleRefetch = (location: SavedLocation) => {
+    void refetchSavedLocation(dispatch, location);
   };
 
   return (
@@ -73,14 +57,11 @@ export function App() {
         />
       </section>
       <WeatherResults loading={loading} error={error} result={result} onSave={handleSave} />
-      <section aria-label="Saved locations">
-        <h2>Saved locations</h2>
-        <SavedLocations
-          locations={savedLocations}
-          onRemove={handleRemove}
-          onRefetch={handleRefetch}
-        />
-      </section>
+      <SavedLocationsSection
+        locations={savedLocations}
+        onRemove={handleRemove}
+        onRefetch={handleRefetch}
+      />
     </main>
   );
 }
