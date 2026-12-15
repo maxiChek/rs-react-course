@@ -60,3 +60,25 @@
 - **Union type and type narrowing**: `'metric' | 'imperial'` restricts allowed values at compile time; a runtime check is needed when reading a generic `string` from `<select>`.
 - **Presentational vs stateful components**: `App` owns state and handlers; `SearchForm` renders the form and calls props callbacks.
 - **`max-lines-per-function`**: lint rule that encourages splitting large functions into smaller components/helpers for readability and testability.
+
+## [2026-12-16] Feature 3: Fetch, loading & error
+
+### Did
+
+- Added `src/types.ts` with shared `Units`, `Status`, `WeatherData`, `SavedLocation`, `SearchResult`.
+- Added `WeatherCard` component to render temperature and weather description.
+- Implemented Open-Meteo geocoding + forecast fetch in `App.handleSearch`.
+- Added `loading` and `error` state; button is disabled while loading; errors are shown in a `role="alert"` paragraph instead of the console.
+
+### Decision & justification
+
+- Used Open-Meteo geocoding endpoint first to resolve city name into latitude/longitude, then forecast endpoint — required because Open-Meteo weather API works by coordinates.
+- Wrapped fetch calls in `try/catch` and stored `error` in state; `finally` resets `loading` so it is hidden on both success and failure.
+- Checked `response.ok` and presence of `results`/`current_weather` to throw human-readable errors.
+
+### Concepts explained (with AI assistance)
+
+- **`async/await`**: syntax over Promises; `await` pauses the function until the Promise settles.
+- **`fetch`**: returns `Response`; `response.ok` is true for 2xx; `response.json()` parses JSON.
+- **Loading/error states**: UI is a function of state; `loading` drives the indicator, `error` drives the message.
+- **Clean console**: errors are caught and surfaced via state, not `console.error`/`console.log`.
