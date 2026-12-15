@@ -2,6 +2,7 @@ import type { SearchResult } from '../types';
 
 interface WeatherCardProps {
   result: SearchResult;
+  onSave: () => void;
 }
 
 const WEATHER_CODES: Record<number, string> = {
@@ -20,7 +21,7 @@ function describeCode(code: number): string {
   return WEATHER_CODES[code] ?? 'Unknown conditions';
 }
 
-export function WeatherCard({ result }: WeatherCardProps) {
+export function WeatherCard({ result, onSave }: WeatherCardProps) {
   const { name, units, weather } = result;
   const unitLabel = units === 'metric' ? '°C' : '°F';
 
@@ -31,6 +32,9 @@ export function WeatherCard({ result }: WeatherCardProps) {
         {weather.tempC}
         {unitLabel} — {describeCode(weather.code)}
       </p>
+      <button type="button" onClick={onSave}>
+        Save location
+      </button>
     </div>
   );
 }

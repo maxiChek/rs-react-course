@@ -7,6 +7,14 @@ export interface WeatherData {
   fetchedAt: number;
 }
 
+export interface SearchResult {
+  name: string;
+  latitude: number;
+  longitude: number;
+  units: Units;
+  weather: WeatherData;
+}
+
 export interface SavedLocation {
   id: string;
   name: string;
@@ -16,12 +24,4 @@ export interface SavedLocation {
   weather?: WeatherData;
   status: Status;
   error?: string;
-}
-
-export interface SearchResult {
-  name: string;
-  latitude: number;
-  longitude: number;
-  units: Units;
-  weather: WeatherData;
 }
