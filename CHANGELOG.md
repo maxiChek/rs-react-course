@@ -176,3 +176,28 @@
 - **`componentDidCatch`**: lifecycle for logging error details (`error`, `errorInfo`).
 - **Why not throw in `onClick`**: event handler errors are not caught by Error Boundaries; a state change causing a render-time throw is caught.
 - **`max-lines-per-function`**: extracting `useSavedLocations` keeps `App` readable and within the Oxlint limit.
+
+## [2026-12-16] Feature 8: Unit tests
+
+### Did
+
+- Added reducer tests covering ADD_LOCATION, REMOVE_LOCATION, FETCH_START, FETCH_SUCCESS, FETCH_ERROR, immutability and cached-weather retention on error.
+- Added `useLocalStorage` hook tests with `renderHook` (initial value, write, read, invalid JSON fallback).
+- Added RTL tests for `SearchForm`, `WeatherCard`, `WeatherResults`, `SavedLocationItem`, `ErrorBoundary`.
+- Extended `App.test.tsx` with an integration search test that mocks `fetch` for geocoding and forecast endpoints; no real network calls.
+- Mocked `fetchWeather` module in `SavedLocationItem` tests to assert `FETCH_SUCCESS` / `FETCH_ERROR` dispatches.
+
+### Decision & justification
+
+- Chose behavior-focused React Testing Library queries (`getByRole`, `getByPlaceholderText`, `getByLabelText`) rather than asserting internal state/implementation details.
+- Used direct reducer and hook tests (`renderHook`) because reducer and custom hook are pure/reusable and easy to test in isolation.
+- Used Vitest module mock (`vi.mock`) for `fetchWeather` in item tests and `vi.stubGlobal('fetch', ...)` for the App integration test: simpler than MSW for two endpoints and keeps tests fast and deterministic.
+- Kept the original smoke test in `App.test.tsx` so the starter check remains valid.
+
+### Concepts explained (with AI assistance)
+
+- **Vitest**: test runner; `describe`/`it`/`expect`, `vi.fn()` for spies/mocks.
+- **React Testing Library**: renders components into jsdom and queries the DOM the way a user would (`getByRole`, `fireEvent`).
+- **`renderHook`**: tests custom hooks outside components.
+- **Mocking network**: `vi.stubGlobal('fetch', mock)` replaces global fetch for the test; `vi.mock('../utils/weather', ...)` replaces module imports.
+- **Behavior vs implementation**: assert visible text/roles and dispatched actions rather than internal hook state.
