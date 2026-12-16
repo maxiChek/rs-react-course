@@ -151,3 +151,28 @@
 - **`AbortController` / `AbortSignal`**: cancels `fetch`; aborted fetch rejects with an error whose `name` is `AbortError`.
 - **Stale response guard**: `ignore` boolean prevents outdated async callbacks from updating state.
 - **Per-item effect lifecycle**: when `status` changes to `'loading'`, the item effect starts the request; changing status to `'success'`/`'error'` triggers cleanup and stops further fetches.
+
+## [2026-12-16] Feature 7: Error Boundary + UI styles
+
+### Did
+
+- Added `ErrorBoundary` class component with `getDerivedStateFromError` and `componentDidCatch`; fallback UI is shown when a child throws, and the error is logged via `console.error`.
+- Added `TestErrorButton`: clicking sets local state, and the component throws during render so `ErrorBoundary` catches it (React does not catch errors thrown directly in event handlers).
+- Wrapped `App` content in `ErrorBoundary`.
+- Extracted `useSavedLocations` hook (localStorage + reducer + sync effect) to keep `App` under `max-lines-per-function`.
+- Added `src/App.css` and imported it in `App.tsx`: light background, white rounded cards, form layout, saved-locations list, teal Search button, dashed `Trigger test error` button matching the reference UI.
+
+### Decision & justification
+
+- Used a class component for `ErrorBoundary` because React error boundaries require `getDerivedStateFromError` / `componentDidCatch`; this is the only allowed class component per the task.
+- Triggered the test error via state + render-time throw rather than throwing inside `onClick`, because React error boundaries do not catch errors in event handlers.
+- Logged the caught error in `componentDidCatch` as required by Feature 7; fetch errors remain in state and do not pollute the console.
+- Styled semantic elements scoped under `.app` and added a few class names (`weather-card`, `trigger-error-button`, `error-boundary`) instead of adding a UI library (library usage would incur -100 penalty).
+
+### Concepts explained (with AI assistance)
+
+- **Error Boundary**: class component that catches render/lifecycle errors in its subtree and renders fallback UI.
+- **`getDerivedStateFromError`**: static lifecycle that updates state to show fallback UI.
+- **`componentDidCatch`**: lifecycle for logging error details (`error`, `errorInfo`).
+- **Why not throw in `onClick`**: event handler errors are not caught by Error Boundaries; a state change causing a render-time throw is caught.
+- **`max-lines-per-function`**: extracting `useSavedLocations` keeps `App` readable and within the Oxlint limit.

@@ -6,50 +6,44 @@
  * assistant, and build it in small, understood steps. Replace this component as
  * you go, and record each decision in CHANGELOG.md.
  */
-import { useEffect, useReducer } from 'react';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { SearchForm } from './components/SearchForm';
 import { WeatherResults } from './components/WeatherResults';
 import { SavedLocationsSection } from './components/SavedLocationsSection';
-import { savedLocationsReducer } from './reducers/savedLocationsReducer';
-import { useLocalStorage } from './hooks/useLocalStorage';
+import { TestErrorButton } from './components/TestErrorButton';
 import { useWeatherSearch } from './hooks/useWeatherSearch';
-import { createSavedLocation } from './utils/savedLocations';
-import type { SavedLocation } from './types';
+import { useSavedLocations } from './hooks/useSavedLocations';
+import './App.css';
 
 export function App() {
   const { city, setCity, units, setUnits, loading, error, result, handleSearch } =
     useWeatherSearch();
-  const [persistedLocations, setPersistedLocations] = useLocalStorage<SavedLocation[]>(
-    'saved-locations',
-    [],
-  );
-  const [savedLocations, dispatch] = useReducer(savedLocationsReducer, persistedLocations);
-
-  useEffect(() => {
-    setPersistedLocations(savedLocations);
-  }, [savedLocations, setPersistedLocations]);
+  const { savedLocations, dispatch, saveLocation } = useSavedLocations();
 
   const handleSave = () => {
     if (result) {
-      dispatch({ type: 'ADD_LOCATION', location: createSavedLocation(result) });
+      saveLocation(result);
     }
   };
 
   return (
-    <main>
-      <h1>Weather Dashboard</h1>
-      <section aria-label="Search">
-        <SearchForm
-          city={city}
-          units={units}
-          loading={loading}
-          onCityChange={setCity}
-          onUnitsChange={setUnits}
-          onSubmit={handleSearch}
-        />
-      </section>
-      <WeatherResults loading={loading} error={error} result={result} onSave={handleSave} />
-      <SavedLocationsSection locations={savedLocations} dispatch={dispatch} />
-    </main>
+    <ErrorBoundary>
+      <main className="app">
+        <h1>Weather Dashboard</h1>
+        <section aria-label="Search">
+          <SearchForm
+            city={city}
+            units={units}
+            loading={loading}
+            onCityChange={setCity}
+            onUnitsChange={setUnits}
+            onSubmit={handleSearch}
+          />
+        </section>
+        <WeatherResults loading={loading} error={error} result={result} onSave={handleSave} />
+        <SavedLocationsSection locations={savedLocations} dispatch={dispatch} />
+        <TestErrorButton />
+      </main>
+    </ErrorBoundary>
   );
 }
