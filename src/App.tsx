@@ -13,7 +13,7 @@ import { SavedLocationsSection } from './components/SavedLocationsSection';
 import { savedLocationsReducer } from './reducers/savedLocationsReducer';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { useWeatherSearch } from './hooks/useWeatherSearch';
-import { createSavedLocation, refetchSavedLocation } from './utils/savedLocations';
+import { createSavedLocation } from './utils/savedLocations';
 import type { SavedLocation } from './types';
 
 export function App() {
@@ -35,14 +35,6 @@ export function App() {
     }
   };
 
-  const handleRemove = (id: string) => {
-    dispatch({ type: 'REMOVE_LOCATION', id });
-  };
-
-  const handleRefetch = (location: SavedLocation) => {
-    void refetchSavedLocation(dispatch, location);
-  };
-
   return (
     <main>
       <h1>Weather Dashboard</h1>
@@ -57,11 +49,7 @@ export function App() {
         />
       </section>
       <WeatherResults loading={loading} error={error} result={result} onSave={handleSave} />
-      <SavedLocationsSection
-        locations={savedLocations}
-        onRemove={handleRemove}
-        onRefetch={handleRefetch}
-      />
+      <SavedLocationsSection locations={savedLocations} dispatch={dispatch} />
     </main>
   );
 }

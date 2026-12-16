@@ -1,42 +1,23 @@
+import type { Dispatch } from 'react';
 import type { SavedLocation } from '../types';
+import type { SavedLocationsAction } from '../reducers/savedLocationsReducer';
+import { SavedLocationItem } from './SavedLocationItem';
 
 interface SavedLocationsProps {
   locations: SavedLocation[];
-  onRemove: (id: string) => void;
-  onRefetch: (location: SavedLocation) => void;
+  dispatch: Dispatch<SavedLocationsAction>;
 }
 
-export function SavedLocations({ locations, onRemove, onRefetch }: SavedLocationsProps) {
+export function SavedLocations({ locations, dispatch }: SavedLocationsProps) {
   if (locations.length === 0) {
     return <p>No saved locations</p>;
   }
 
   return (
     <ul>
-      {locations.map((location) => {
-        const unitLabel = location.units === 'metric' ? '°C' : '°F';
-        return (
-          <li key={location.id}>
-            <span>
-              {location.name} ({location.units}){location.status === 'loading' && ' — loading...'}
-              {location.status === 'error' && ` — error: ${location.error ?? 'unknown'}`}
-              {location.status === 'success' && location.weather && (
-                <>
-                  {' '}
-                  — {location.weather.tempC}
-                  {unitLabel}
-                </>
-              )}
-            </span>
-            <button type="button" onClick={() => onRefetch(location)}>
-              Refetch
-            </button>
-            <button type="button" onClick={() => onRemove(location.id)}>
-              Remove
-            </button>
-          </li>
-        );
-      })}
+      {locations.map((location) => (
+        <SavedLocationItem key={location.id} location={location} dispatch={dispatch} />
+      ))}
     </ul>
   );
 }

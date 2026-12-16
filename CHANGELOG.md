@@ -127,3 +127,27 @@
 - **Lazy `useState` initializer**: function passed to `useState` runs once to read persisted data safely.
 - **Syncing reducer state to storage**: `useEffect` reacts to `savedLocations` changes and calls the hook setter; `useCallback` keeps the setter stable so the effect does not loop.
 - **Reusable hook vs inline logic**: persistence stays testable and independent from UI components.
+
+## [2026-12-16] Feature 6: Data fetching via useEffect
+
+### Did
+
+- Extended `geocodeCity`, `fetchWeather`, and `searchWeather` with an optional `AbortSignal` passed to `fetch`.
+- Reworked `useWeatherSearch` so `handleSearch` only records a `query` object; the actual request runs inside `useEffect` with `AbortController`, `ignore` flag, and cleanup on query change/unmount.
+- Moved per-item refetch into `SavedLocationItem`: its `useEffect` watches `status === 'loading'`, fetches weather for that item, and dispatches `FETCH_SUCCESS`/`FETCH_ERROR`.
+- Added `isAbortError` helper so aborted requests do not surface as user-facing errors.
+- Disabled the Refetch button while an item is loading to prevent duplicate requests.
+
+### Decision & justification
+
+- Chose state-driven `useEffect` for both search and per-item refetch because the task requires all weather requests to run through effects and drive `loading → success/error` transitions.
+- Kept per-item fetch inside `SavedLocationItem` rather than in `App`: each list item owns its own lifecycle, effects are independent, and unmount/removal cleanup aborts in-flight requests automatically.
+- Used `AbortController` plus an `ignore` flag: abort cancels the network request, `ignore` prevents state updates after unmount or stale responses.
+- Ignored `AbortError` explicitly so cancellation is not shown as an error to the user and the console stays clean.
+
+### Concepts explained (with AI assistance)
+
+- **`useEffect` for data fetching**: effect runs after render when dependencies change; cleanup runs before next effect or unmount.
+- **`AbortController` / `AbortSignal`**: cancels `fetch`; aborted fetch rejects with an error whose `name` is `AbortError`.
+- **Stale response guard**: `ignore` boolean prevents outdated async callbacks from updating state.
+- **Per-item effect lifecycle**: when `status` changes to `'loading'`, the item effect starts the request; changing status to `'success'`/`'error'` triggers cleanup and stops further fetches.

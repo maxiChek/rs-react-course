@@ -6,9 +6,13 @@ export interface GeocodeResult {
   longitude: number;
 }
 
-export async function geocodeCity(city: string): Promise<GeocodeResult> {
+export function isAbortError(err: unknown): boolean {
+  return typeof err === 'object' && err !== null && 'name' in err && err.name === 'AbortError';
+}
+
+export async function geocodeCity(city: string, signal?: AbortSignal): Promise<GeocodeResult> {
   const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1`;
-  const response = await fetch(url);
+  const response = await fetch(url, { signal });
   if (!response.ok) {
     throw new Error('Failed to look up the city');
   }
@@ -29,10 +33,11 @@ export async function fetchWeather(
   latitude: number,
   longitude: number,
   units: Units,
+  signal?: AbortSignal,
 ): Promise<WeatherData> {
   const tempUnit = units === 'metric' ? 'celsius' : 'fahrenheit';
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true&temperature_unit=${tempUnit}`;
-  const response = await fetch(url);
+  const response = await fetch(url, { signal });
   if (!response.ok) {
     throw new Error('Failed to load weather');
   }
@@ -49,8 +54,12 @@ export async function fetchWeather(
   };
 }
 
-export async function searchWeather(city: string, units: Units): Promise<SearchResult> {
-  const location = await geocodeCity(city);
-  const weather = await fetchWeather(location.latitude, location.longitude, units);
+export async function searchWeather(
+  city: string,
+  units: Units,
+  signal?: AbortSignal,
+): Promise<SearchResult> {
+  const location = await geocodeCity(city, signal);
+  const weather = await fetchWeather(location.latitude, location.longitude, units, signal);
   return { ...location, units, weather };
 }
