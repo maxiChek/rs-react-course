@@ -18,6 +18,9 @@ import react from '@vitejs/plugin-react';
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Base path is provided via the BASE_PATH env var during GitHub Pages build.
+  // Local dev falls back to '/'.
+  base: process.env.BASE_PATH || '/',
   plugins: [react()],
   test: {
     globals: true,
