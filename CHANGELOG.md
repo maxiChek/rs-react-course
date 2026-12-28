@@ -44,3 +44,11 @@
 - **Why the cart is in the store, not Context:** adding/removing/updating quantity would flip the context value on every action, forcing every consumer of the context to re-render — including unrelated UI. Zustand's `useStore(selector)` lets `ProductCard` subscribe only to its own item's quantity, so updating one product doesn't touch others. TASK.md explicitly notes this distinction.
 - **Concepts:** `useMemo` on context value (otherwise new object every parent render); the ONE allowed direct DOM write (`dataset.theme` in `useEffect`) per TASK.md; throwing custom hook outside provider; `aria-label` describing the next action.
 - **TODO:** Persistence verification (7), unit tests (8), E2E (9), deploy.
+
+## 2026-12-28 — Cart persistence validation (Feature 7)
+
+- **Did:** Verified `persist` middleware writes `{ byId, allIds }` to `localStorage['cart-storage']` and survives reload. Added `merge` option to `persist` config to validate the persisted shape before applying — rejects non-object `byId` and non-numeric `allIds`, falling back to empty cart.
+- **Options considered:** Trust `persist` defaults vs add `merge` guard vs use `migrate` vs `onRehydrateStorage`.
+- **Decision & justification:** `persist` defaults already handle invalid JSON (Zustand catches parse errors and returns null). The gap is valid JSON with wrong shape — e.g. `byId: "bad"` or `allIds: 42` — which would crash our selectors. `merge` is the right hook: runs before first render, lets us reject or repair data. `migrate` is for schema versioning (not needed here), `onRehydrateStorage` is post-apply (not for validation). Type-guard uses only `as` casts to already-checked types — no `any`.
+- **Concepts:** `merge` / `migrate` / `onRehydrateStorage` roles in Zustand `persist`; how invalid JSON and wrong-shape JSON differ; defensive validation as a testable edge case.
+- **TODO:** Unit tests (8), E2E (9), deploy, PR.

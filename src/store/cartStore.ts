@@ -62,7 +62,24 @@ export const useCartStore = create<CartState>()(
         }),
       clearCart: () => set({ byId: {}, allIds: [] }),
     }),
-    { name: 'cart-storage' },
+    {
+      name: 'cart-storage',
+      merge: (persisted, current) => {
+        // Guard against corrupted localStorage: reject state that doesn't match the expected shape
+        if (!persisted || typeof persisted !== 'object') return current;
+        const p = persisted as Record<string, unknown>;
+        const byId = p.byId;
+        const allIds = p.allIds;
+        const validById = byId !== null && typeof byId === 'object' && !Array.isArray(byId);
+        const validAllIds = Array.isArray(allIds) && allIds.every((id) => typeof id === 'number');
+        if (!validById || !validAllIds) return current;
+        return {
+          ...current,
+          byId: byId as CartState['byId'],
+          allIds: allIds as number[],
+        };
+      },
+    },
   ),
 );
 
