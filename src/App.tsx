@@ -6,15 +6,108 @@
  * build it in small, understood steps. Replace this component as you go, and
  * record each decision in CHANGELOG.md.
  */
-export function App() {
+import { useProducts, type Product } from './hooks/useProducts';
+import { useShallow } from 'zustand/react/shallow';
+import {
+  useCartStore,
+  selectCartCount,
+  selectCartItems,
+  selectCartTotal,
+  selectItemQuantity,
+} from './store/cartStore';
+import './App.css';
+
+function ProductCard({ product }: { product: Product }) {
+  const addItem = useCartStore((s) => s.addItem);
+  const quantity = useCartStore(selectItemQuantity(product.id));
+
   return (
-    <main>
-      <h1>Mini-shop — start here</h1>
+    <li className="product-card">
+      <img src={product.image} alt={product.title} width={80} height={80} />
+      <div className="product-info">
+        <h3>{product.title}</h3>
+        <p>${product.price.toFixed(2)}</p>
+      </div>
+      <button onClick={() => addItem(product)}>
+        Add to cart{quantity > 0 ? ` (${quantity})` : ''}
+      </button>
+    </li>
+  );
+}
+
+function Cart() {
+  const items = useCartStore(useShallow(selectCartItems));
+  const count = useCartStore(selectCartCount);
+  const total = useCartStore(selectCartTotal);
+  const setQuantity = useCartStore((s) => s.setQuantity);
+  const removeItem = useCartStore((s) => s.removeItem);
+  const clearCart = useCartStore((s) => s.clearCart);
+
+  if (items.length === 0) {
+    return (
+      <section className="cart">
+        <h2>Cart</h2>
+        <p>Cart is empty.</p>
+      </section>
+    );
+  }
+
+  return (
+    <section className="cart">
+      <h2>Cart ({count})</h2>
+      <ul>
+        {items.map((item) => (
+          <li key={item.id}>
+            <span>
+              {item.title} — ${item.price.toFixed(2)} × {item.quantity}
+            </span>
+            <div className="cart-controls">
+              <button
+                aria-label={`Decrease ${item.title}`}
+                onClick={() => setQuantity(item.id, item.quantity - 1)}
+              >
+                −
+              </button>
+              <button
+                aria-label={`Increase ${item.title}`}
+                onClick={() => setQuantity(item.id, item.quantity + 1)}
+              >
+                +
+              </button>
+              <button aria-label={`Remove ${item.title}`} onClick={() => removeItem(item.id)}>
+                Remove
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
       <p>
-        Open <code>docs/TASK.md</code> for the requirements, then work through them with your AI
-        assistant as a coach (see <code>AGENTS.md</code>). Log every decision in{' '}
-        <code>CHANGELOG.md</code>.
+        <strong>Total: ${total.toFixed(2)}</strong>
       </p>
-    </main>
+      <button onClick={clearCart}>Clear cart</button>
+    </section>
+  );
+}
+
+export function App() {
+  const { products, loading, error } = useProducts();
+
+  return (
+    <div className="app">
+      <h1>Mini-shop</h1>
+      <Cart />
+      <section className="products">
+        <h2>Products</h2>
+        {loading && <p>Loading…</p>}
+        {error && <p role="alert">{error}</p>}
+        {!loading && !error && (
+          <ul>
+            {products.map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
   );
 }
