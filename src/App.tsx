@@ -30,7 +30,7 @@ function ProductCard({ product }: { product: Product }) {
         <h3>{product.title}</h3>
         <p>${product.price.toFixed(2)}</p>
       </div>
-      <button onClick={() => addItem(product)}>
+      <button onClick={() => addItem(product)} aria-label={`Add ${product.title} to cart`}>
         Add to cart{quantity > 0 ? ` (${quantity})` : ''}
       </button>
     </li>
