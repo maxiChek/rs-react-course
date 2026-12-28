@@ -13,3 +13,16 @@
 - **Did:** Selected Zustand for global state management (cart).
 - **Options considered:** Redux Toolkit vs Zustand.
 - **Decision & justification:** Zustand chosen for its minimal boilerplate, no Provider requirement, built-in `persist` middleware for localStorage, and selector-based subscriptions. Given the tight deadline and first-time experience with state libraries, Zustand reduces setup time and cognitive load.
+
+## 2026-12-28 — Cart store shape (Zustand, normalized)
+
+- **Did:** Installed Zustand. Created `src/store/cartStore.ts` with normalized cart state (`byId: Record<number, CartItem>`, `allIds: number[]`) and actions `addItem`, `removeItem`, `setQuantity`, `clearCart`. Added derived selectors `selectCartItems`, `selectCartCount`, `selectCartTotal`, `selectItemQuantity`. Configured `persist` middleware with key `cart-storage`. Added `useProducts` hook fetching FakeStore API.
+- **Options considered:** Array-based state (`items: CartItem[]`) vs normalized state (`byId` + `allIds`). For products: store vs local hook state.
+- **Decision & justification:** Normalized state chosen — O(1) access/update by id, scalable, matches professional store architecture; cost is slightly more code in selectors. Products kept in a local hook (`useProducts`) because they are server state that does not change during a session; cart is client state shared across screens, so it lives in the store. This mirrors the client-state vs server-state distinction.
+- **Concepts explained:** Normalization (`byId` + `allIds`); selectors as pure derived-state functions; Zustand `set` with immutable spreads (no direct mutation); `persist` middleware; factory selector `selectItemQuantity(id)` for per-item subscriptions; `create<T>()(...)` currying for TS middleware typing.
+
+## 2026-12-28 — Zustand v5 selector stability fix
+
+- **Did:** Wrapped `selectCartItems` (returns a new array via `allIds.map`) with `useShallow` from `zustand/react/shallow` in the `Cart` component.
+- **Why:** Zustand v5 uses `useSyncExternalStore`, which requires a stable snapshot reference. A selector returning a fresh array on every call makes `Object.is` fail, triggering "The result of getSnapshot should be cached" and an infinite update loop.
+- **Concepts:** `useSyncExternalStore` snapshot stability; shallow equality via `useShallow`; primitive-returning selectors (`count`, `total`) are safe without wrapping.
