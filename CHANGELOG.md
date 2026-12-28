@@ -26,3 +26,11 @@
 - **Did:** Wrapped `selectCartItems` (returns a new array via `allIds.map`) with `useShallow` from `zustand/react/shallow` in the `Cart` component.
 - **Why:** Zustand v5 uses `useSyncExternalStore`, which requires a stable snapshot reference. A selector returning a fresh array on every call makes `Object.is` fail, triggering "The result of getSnapshot should be cached" and an infinite update loop.
 - **Concepts:** `useSyncExternalStore` snapshot stability; shallow equality via `useShallow`; primitive-returning selectors (`count`, `total`) are safe without wrapping.
+
+## 2026-12-28 — Cart flyout (Feature 4)
+
+- **Did:** Added `src/components/CartFlyout.tsx` — sticky flyout showing item count and total via `selectCartCount`/`selectCartTotal`; rendered at top of `App`. Styled with `position: sticky`, `aria-live="polite"`.
+- **Options considered:** Hide when cart empty vs always visible; separate component vs inline in `App`.
+- **Decision & justification:** Always visible (0 items — $0.00) for simpler E2E assertions and a stable DOM; separate component for isolated RTL testing and clean `App`. Sticky (not fixed) keeps flow without padding hacks. Plurals handled (`1 item` / `N items`).
+- **Concepts:** `position: sticky` vs `fixed`; `aria-live="polite"` for screen-reader announcements; primitive selectors avoid `useShallow`; flyout reads global store so it survives future routing.
+- **TODO:** Theme via Context (5), rationale (6), persistence verification (7), unit tests (8), E2E (9), deploy.

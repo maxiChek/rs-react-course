@@ -15,6 +15,7 @@ import {
   selectCartTotal,
   selectItemQuantity,
 } from './store/cartStore';
+import { CartFlyout } from './components/CartFlyout';
 import './App.css';
 
 function ProductCard({ product }: { product: Product }) {
@@ -95,6 +96,7 @@ export function App() {
   return (
     <div className="app">
       <h1>Mini-shop</h1>
+      <CartFlyout />
       <Cart />
       <section className="products">
         <h2>Products</h2>

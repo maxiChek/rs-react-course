@@ -157,3 +157,19 @@ body {
   padding: 10px 14px;
   margin: 0;
 }
+
+.cart-flyout {
+  position: sticky;
+  top: 12px;
+  z-index: 10;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  margin-bottom: 20px;
+  background: var(--accent);
+  color: var(--accent-text);
+  border-radius: 10px;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
