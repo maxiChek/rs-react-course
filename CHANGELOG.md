@@ -34,3 +34,13 @@
 - **Decision & justification:** Always visible (0 items — $0.00) for simpler E2E assertions and a stable DOM; separate component for isolated RTL testing and clean `App`. Sticky (not fixed) keeps flow without padding hacks. Plurals handled (`1 item` / `N items`).
 - **Concepts:** `position: sticky` vs `fixed`; `aria-live="polite"` for screen-reader announcements; primitive selectors avoid `useShallow`; flyout reads global store so it survives future routing.
 - **TODO:** Theme via Context (5), rationale (6), persistence verification (7), unit tests (8), E2E (9), deploy.
+
+## 2026-12-28 — Theme via Context API (Feature 5) + Context-vs-store rationale (Feature 6)
+
+- **Did:** Created `src/context/ThemeContext.tsx` — `ThemeProvider` holds `theme: 'light' | 'dark'` in `useState`, applies it to `document.documentElement.dataset.theme` in `useEffect`, persists to `localStorage` under key `theme`, memoizes context value with `useMemo([theme])`. Initial theme: `localStorage` → `prefers-color-scheme` → `'light'`. Created `ThemeToggle` in header. Wrapped `App` in `ThemeProvider` at root.
+- **Options considered:** `'light' | 'dark'` vs `'light' | 'dark' | 'system'`; persist theme or not; toggle placement (header vs elsewhere).
+- **Decision & justification:** Two explicit states (simpler, avoids matchMedia listener churn, deterministic in tests) but initial value reads `prefers-color-scheme`. Persist in `localStorage` (~2 lines, expected UX, "theme survives reload"). Toggle in header per task requirement ("control at the top").
+- **Why Context for theme, not the store:** Context has **no selective subscription** — every consumer of `useTheme()` re-renders whenever the context value changes, regardless of which field they read. This is fine for theme because (a) theme changes rarely (typically once per session), (b) it's a cross-cutting UI concern affecting the whole tree, so re-render cost is unavoidable anyway. Zustand's selective subscriptions shine when state changes frequently and only parts of the UI care — exactly the cart.
+- **Why the cart is in the store, not Context:** adding/removing/updating quantity would flip the context value on every action, forcing every consumer of the context to re-render — including unrelated UI. Zustand's `useStore(selector)` lets `ProductCard` subscribe only to its own item's quantity, so updating one product doesn't touch others. TASK.md explicitly notes this distinction.
+- **Concepts:** `useMemo` on context value (otherwise new object every parent render); the ONE allowed direct DOM write (`dataset.theme` in `useEffect`) per TASK.md; throwing custom hook outside provider; `aria-label` describing the next action.
+- **TODO:** Persistence verification (7), unit tests (8), E2E (9), deploy.

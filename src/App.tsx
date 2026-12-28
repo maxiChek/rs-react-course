@@ -16,6 +16,7 @@ import {
   selectItemQuantity,
 } from './store/cartStore';
 import { CartFlyout } from './components/CartFlyout';
+import { ThemeToggle } from './components/ThemeToggle';
 import './App.css';
 
 function ProductCard({ product }: { product: Product }) {
@@ -95,7 +96,10 @@ export function App() {
 
   return (
     <div className="app">
-      <h1>Mini-shop</h1>
+      <header className="app-header">
+        <h1>Mini-shop</h1>
+        <ThemeToggle />
+      </header>
       <CartFlyout />
       <Cart />
       <section className="products">
